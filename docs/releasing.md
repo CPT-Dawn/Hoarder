@@ -38,7 +38,7 @@ git cliff --unreleased --tag v1.0.0 --strip header                              
 
 ## One-time setup (before the first release)
 
-1. **AUR account.** It needs an SSH key (<https://aur.archlinux.org/account>). Each of the four names is a free AUR repository until its first push creates it. `hoarder-bin`, `hoarder-git` and `hoarder-wl-compat` were created by the 1.0.0 push. `hoarder` was the deleted package of the bookmark manager since renamed Karakeep; it was restored as an orphan and adopted (`ssh aur@aur.archlinux.org restore hoarder`, then `adopt hoarder`, which a Package Maintainer must grant).
+1. **AUR account.** It needs an SSH key (<https://aur.archlinux.org/account>). Each of the four names is a free AUR repository until its first push creates it. `hoarder-bin`, `hoarder-git` and `hoarder-wl-compat` were created by the 1.0.0 push. `hoarder` is taken: it is the orphaned old package of the bookmark manager hoarder-app/hoarder, since renamed Karakeep (AUR `karakeep`, maintained by someone else). File a merge request on the AUR package page (Submit Request, type Merge, target `karakeep`). Once a Package Maintainer accepts it, `hoarder` is deleted and free, and your first push of `hoarder` creates it. Push the other three meanwhile; `ssh aur@aur.archlinux.org list-repos` lists what you own.
 
 ## Cutting v1.0.0
 

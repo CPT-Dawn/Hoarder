@@ -21,7 +21,7 @@ Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/ag
 - One e2e file: `cargo test -p hoarder --test e2e_daemon` (same PATH prefix).
 - Lint/format: `cargo clippy --all-targets -- -D warnings`, `cargo fmt --check`.
 - Run: `cargo run --release -- shot` (or `daemon`, `picker`, …). Don't stop the user's own `hoarder daemon`; e2e tests run in private headless Sway sessions.
-- Release: bump `[workspace.package] version` in Cargo.toml, `cargo check --workspace`, `git cliff --tag vX.Y.Z -o CHANGELOG.md`, commit `chore(release): vX.Y.Z`, `git tag -s vX.Y.Z -m "Hoarder X.Y.Z"`, push main + tag, watch `gh run watch <id> --exit-status`, then push the AUR repos from the release's `hoarder-X.Y.Z-aur.tar.gz` (docs/releasing.md). AUR `hoarder` only once `ssh aur@aur.archlinux.org list-repos` lists it.
+- Release: bump `[workspace.package] version` in Cargo.toml, `cargo check --workspace`, `git cliff --tag vX.Y.Z -o CHANGELOG.md`, commit `chore(release): vX.Y.Z`, `git tag -s vX.Y.Z -m "Hoarder X.Y.Z"`, push main + tag, watch `gh run watch <id> --exit-status`, then push the AUR repos from the release's `hoarder-X.Y.Z-aur.tar.gz` (docs/releasing.md). AUR `hoarder` waits for the owner's merge request into `karakeep` to be accepted (docs/releasing.md); until then push only the other three. The renderer sets hoarder-git's pkgver to `X.Y.Z.r0.g<sha7>` of the tag.
 
 <!-- factory:begin: factory init writes this section; edit outside it -->
 ## Factory
