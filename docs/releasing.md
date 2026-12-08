@@ -5,7 +5,7 @@ Releases are cut by pushing a tag. `.github/workflows/release.yml` runs on versi
 | Tag | What happens |
 |---|---|
 | `v1.0.0` | Release notes (git-cliff), source and binary tarballs, AUR packages built and namcap'd, GitHub release. |
-| `v1.0.0-rc.1` (also `-alpha.N`, `-beta.N`) | The same, marked as a pre-release on GitHub. |
+| `v1.0.0-rc.1` (also `-alpha.N`, `-beta.N`) | The same, marked as a pre-release on GitHub. The AUR is left alone. |
 | `v1.0.0-dryrun.1` | A dry run of `1.0.0`. Everything is built and checked. Nothing is published. The outputs stay as workflow artifacts. |
 
 The tag's version must equal `version` in `Cargo.toml`, or the `plan` job stops the run.
