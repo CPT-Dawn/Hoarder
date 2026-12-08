@@ -19,10 +19,20 @@ The tag's version must equal `version` in `Cargo.toml`, or the `plan` job stops 
 | `build` | `hoarder-VERSION-{x86_64,aarch64}-unknown-linux-gnu.tar.gz`, one per architecture, each built natively. They hold the stripped `dist`-profile binary, man pages, completions, the systemd user unit, the default config, LICENSE and README (`packaging/dist.sh`), plus a `.sha256` each. |
 | `aur` | Runs in a fresh `archlinux` container. It renders the four AUR packages for this version (`packaging/aur/render.sh`), then builds `hoarder`, `hoarder-bin`, `hoarder-git` (from the tag) and `hoarder-wl-compat` as an unprivileged user, and runs namcap on each (`packaging/aur/check.sh`). It also installs `hoarder-bin` and the shims and runs them. Its output is `hoarder-VERSION-aur.tar.gz`, one directory per AUR repository with its PKGBUILD and `.SRCINFO`. |
 | `github` | Creates the GitHub release with the notes, every tarball, the `.sha256` files and `SHA256SUMS`. |
+| `aur-publish` | Real tags only, after `github`. Calls `aur-publish.yml`, which pushes all four AUR packages from the release's `hoarder-VERSION-aur.tar.gz`. |
 
-The AUR is never pushed from CI. You push it yourself, as described below.
+## AUR publishing
 
-## Doing it by hand
+`.github/workflows/aur-publish.yml` pushes `hoarder`, `hoarder-bin`, `hoarder-git` and `hoarder-wl-compat`, one matrix job each (`fail-fast: false`). Each job clones the AUR repository, replaces its files with the rendered package, commits `<pkg>: update to <pkgver>-<pkgrel>` as `github-actions[bot]` and pushes `master` only if something changed.
+
+- **Key.** `AUR_SSH_PRIVATE_KEY` comes from the shared 1Password item `aur-ci`, mapped in `.op/github.env`. The owner sets it with `dots secrets sync`. Without it the jobs fail at "Configure SSH for the AUR".
+- **Re-run for a tag** (the GitHub release must exist):
+  ```sh
+  gh workflow run aur-publish.yml -f tag=v1.0.4              # add -f dry_run=true to commit without pushing
+  ```
+- **`hoarder` waits for the Karakeep merge.** The AUR name still belongs to someone else, so its job warns ("isn't ours yet") and skips without failing. An existing repository that `ssh aur@aur.archlinux.org list-repos` doesn't list is skipped this way. Once the merge request is accepted the name is free, its clone is empty, and the next run creates the package. Re-run the workflow for the current tag to do it.
+
+## Building by hand
 
 ```sh
 cargo build --profile dist --locked -p hoarder
@@ -38,7 +48,7 @@ git cliff --unreleased --tag v1.0.0 --strip header                              
 
 ## One-time setup (before the first release)
 
-1. **AUR account.** It needs an SSH key (<https://aur.archlinux.org/account>). Each of the four names is a free AUR repository until its first push creates it. `hoarder-bin`, `hoarder-git` and `hoarder-wl-compat` were created by the 1.0.0 push. `hoarder` is taken: it is the orphaned old package of the bookmark manager hoarder-app/hoarder, since renamed Karakeep (AUR `karakeep`, maintained by someone else). File a merge request on the AUR package page (Submit Request, type Merge, target `karakeep`). Once a Package Maintainer accepts it, `hoarder` is deleted and free, and your first push of `hoarder` creates it. Push the other three meanwhile; `ssh aur@aur.archlinux.org list-repos` lists what you own.
+1. **AUR account.** It needs an SSH key (<https://aur.archlinux.org/account>), also stored as the `aur-ci` 1Password item that CI uses (see AUR publishing). Each of the four names is a free AUR repository until its first push creates it. `hoarder-bin`, `hoarder-git` and `hoarder-wl-compat` were created by the 1.0.0 push. `hoarder` is taken: it is the orphaned old package of the bookmark manager hoarder-app/hoarder, since renamed Karakeep (AUR `karakeep`, maintained by someone else). File a merge request on the AUR package page (Submit Request, type Merge, target `karakeep`). Once a Package Maintainer accepts it, `hoarder` is deleted and free, and your first push of `hoarder` creates it. CI skips `hoarder` with a warning until then; `ssh aur@aur.archlinux.org list-repos` lists what you own.
 
 ## Cutting v1.0.0
 
@@ -61,7 +71,7 @@ git cliff --unreleased --tag v1.0.0 --strip header                              
    git tag -s v1.0.0 -m "Hoarder 1.0.0" && git push origin v1.0.0
    ```
 6. Attach the filled-in checklist to the release: `gh release upload v1.0.0 checklist-v1.0.0.md`.
-7. Push the AUR packages from the release's `hoarder-1.0.0-aur.tar.gz`:
+7. CI pushes the AUR packages once the release exists (`aur-publish`). Check its run. Fallback, by hand from the release's `hoarder-1.0.0-aur.tar.gz`:
    ```sh
    gh release download v1.0.0 --pattern 'hoarder-1.0.0-aur.tar.gz'
    mkdir aur && tar -xzf hoarder-1.0.0-aur.tar.gz -C aur
@@ -73,4 +83,4 @@ git cliff --unreleased --tag v1.0.0 --strip header                              
    done
    ```
 
-**If a run fails halfway:** nothing is published before the `github` job, so rerunning the failed jobs retries. If `github` itself failed after creating the release, delete the release (`gh release delete v1.0.0`, keeping the tag) and rerun it.
+**If a run fails halfway:** nothing is published before the `github` job, so rerunning the failed jobs retries. If `github` itself failed after creating the release, delete the release (`gh release delete v1.0.0`, keeping the tag) and rerun it. If only `aur-publish` failed, re-run it for the tag (see AUR publishing).

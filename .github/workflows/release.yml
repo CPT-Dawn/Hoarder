@@ -10,8 +10,9 @@
 # crates.io (every crate has `publish = false`). Third parties depend on
 # `hoarder-ipc` by git, pinned to a release tag.
 #
-# The tag's version must match `version` in Cargo.toml. The AUR is never
-# pushed from here: docs/releasing.md has the steps.
+# The tag's version must match `version` in Cargo.toml. After the GitHub
+# release of a real tag, aur-publish.yml pushes the four AUR packages
+# (docs/releasing.md).
 name: Release
 
 on:
@@ -232,3 +233,14 @@ jobs:
           --verify-tag
           ${{ needs.plan.outputs.prerelease == 'true' && '--prerelease' || '' }}
           artifacts/hoarder-*.tar.gz artifacts/hoarder-*.sha256 artifacts/SHA256SUMS
+
+  # The release assets exist now, so the AUR bundle can be published from them.
+  # Real tags only: a dry run publishes nothing.
+  aur-publish:
+    name: AUR publish
+    needs: [plan, github]
+    if: needs.plan.outputs.dry_run == 'false'
+    uses: ./.github/workflows/aur-publish.yml
+    with:
+      tag: ${{ github.ref_name }}
+    secrets: inherit
