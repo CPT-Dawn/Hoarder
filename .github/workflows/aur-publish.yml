@@ -57,8 +57,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [[ ! "$TAG" =~ ^v([0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta|rc)\.[0-9]+)?)$ ]]; then
-            echo "::error::$TAG is not a release tag (vX.Y.Z or vX.Y.Z-(alpha|beta|rc).N)"
+          # Stable tags only: pre-releases leave the AUR alone.
+          if [[ ! "$TAG" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+            echo "::error::$TAG is not a stable release tag (vX.Y.Z); pre-releases are not published to the AUR"
             exit 1
           fi
           version=${BASH_REMATCH[1]}
@@ -112,7 +113,8 @@ jobs:
           cd "$RUNNER_TEMP/repo"
 
           if git rev-parse -q --verify HEAD >/dev/null; then
-            repos=$(ssh -F ~/.ssh/config aur@aur.archlinux.org list-repos)
+            # list-repos indents each name (a leading space or marker), so strip it.
+            repos=$(ssh -F ~/.ssh/config aur@aur.archlinux.org list-repos | sed 's/^[[:space:]*]*//')
             if ! grep -Fxq -- "$PACKAGE" <<<"$repos"; then
               msg="AUR package $PACKAGE exists but isn't ours yet, so nothing was pushed."
               if [[ "$PACKAGE" == hoarder ]]; then

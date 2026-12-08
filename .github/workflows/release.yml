@@ -235,11 +235,11 @@ jobs:
           artifacts/hoarder-*.tar.gz artifacts/hoarder-*.sha256 artifacts/SHA256SUMS
 
   # The release assets exist now, so the AUR bundle can be published from them.
-  # Real tags only: a dry run publishes nothing.
+  # Stable tags only: a dry run publishes nothing and a pre-release leaves the AUR alone.
   aur-publish:
     name: AUR publish
     needs: [plan, github]
-    if: needs.plan.outputs.dry_run == 'false'
+    if: needs.plan.outputs.dry_run == 'false' && needs.plan.outputs.prerelease == 'false'
     uses: ./.github/workflows/aur-publish.yml
     with:
       tag: ${{ github.ref_name }}
