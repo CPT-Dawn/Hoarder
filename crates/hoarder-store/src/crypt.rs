@@ -28,6 +28,10 @@ impl std::fmt::Debug for Key {
 
 impl Key {
     /// A fresh random key.
+    #[expect(
+        deprecated,
+        reason = "age 0.13 steers new keys to post-quantum identities; History stays on X25519 until a format migration is designed"
+    )]
     pub fn generate() -> Key {
         Key::from_identity(Identity::generate())
     }
@@ -87,5 +91,42 @@ pub(crate) fn hasher(key: Option<&Key>) -> blake3::Hasher {
     match key {
         Some(key) => blake3::Hasher::new_keyed(key.dedup()),
         None => blake3::Hasher::new(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A throwaway key made for this test; it guards no History.
+    const OLD_SECRET: &str =
+        "AGE-SECRET-KEY-1H80V30UHZR02JJDFU50EPCDCYU2T5VJRPC4L3K2GLRPELTQYNKRS6XNU5U";
+    const OLD_RECIPIENT: &str = "age1jyp8u8320vmevaw9lknj0k3tq5jjunv9vq4f5chwlrv896rxd4pscutt9z";
+    /// "sealed by age 0.11.5", sealed to that key by age 0.11.5.
+    const OLD_SEALED: &[u8] = include_bytes!("../tests/fixtures/sealed-by-age-0.11.5.age");
+
+    #[test]
+    fn a_history_sealed_before_the_age_upgrade_still_opens() {
+        let key = Key::parse(OLD_SECRET).unwrap();
+        assert_eq!(key.recipient(), OLD_RECIPIENT);
+        assert_eq!(key.secret().as_str(), OLD_SECRET);
+        assert_eq!(key.open(OLD_SEALED).unwrap(), b"sealed by age 0.11.5");
+    }
+
+    #[test]
+    fn a_key_still_seals_to_x25519_alone() {
+        let key = Key::generate();
+        let sealed = key.seal(b"clip").unwrap();
+        let end = sealed.windows(5).position(|w| w == b"\n--- ").unwrap();
+        let header = std::str::from_utf8(&sealed[..end]).unwrap();
+        // age adds a random "grease" stanza that every reader skips.
+        let stanzas: Vec<&str> = header
+            .lines()
+            .filter_map(|line| line.strip_prefix("-> "))
+            .filter_map(|stanza| stanza.split(' ').next())
+            .filter(|tag| !tag.ends_with("-grease"))
+            .collect();
+        assert_eq!(stanzas, ["X25519"], "what age 0.11 reads too");
+        assert_eq!(key.open(&sealed).unwrap(), b"clip");
     }
 }
