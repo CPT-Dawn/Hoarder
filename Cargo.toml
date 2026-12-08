@@ -21,8 +21,10 @@ hoarder-ui = { path = "crates/hoarder-ui" }
 hoarder-wayland = { path = "crates/hoarder-wayland" }
 
 # Encryption at rest (PLAN.md §5.3): the age format, X25519 identities only.
-# 0.11: 0.12 adds P-256/ML-KEM plugin recipients (and crypto-bigint 0.5) we never use.
-age = { version = "0.11.5", default-features = false }
+# `legacy` is age's name for sealing to X25519. 0.13 is the first release on
+# curve25519-dalek 5.1 (RUSTSEC-2026-0620); the P-256/ML-KEM recipients it
+# brings along stay unused.
+age = { version = "0.13.0", default-features = false, features = ["legacy"] }
 blake3 = "1.8.7"
 calloop = "0.14"
 clap = { version = "4.6", features = ["derive"] }
