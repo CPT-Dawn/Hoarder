@@ -126,6 +126,19 @@ jobs:
             fi
           fi
 
+          # Never move a package backwards: re-running an older tag (or a bundle
+          # rendered before a version fix) must not overwrite a newer push.
+          ver() { sed -n 's/^[[:space:]]*\(pkgver\|pkgrel\) = //p' "$1" | head -n2 | paste -sd-; }
+          if [[ -f .SRCINFO ]]; then
+            cur=$(ver .SRCINFO) new=$(ver "$src/.SRCINFO")
+            if [[ "$cur" != "$new" && $(printf '%s\n%s\n' "$new" "$cur" | sort -V | tail -n1) == "$cur" ]]; then
+              msg="$PACKAGE: the AUR has $cur, newer than this bundle's $new, so nothing was pushed."
+              echo "::warning title=$PACKAGE skipped::$msg"
+              echo "$msg" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+          fi
+
           # Make the working tree exactly the rendered package.
           git rm -rfq --ignore-unmatch -- .
           cp -a "$src/." .
