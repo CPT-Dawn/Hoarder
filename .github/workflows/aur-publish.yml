@@ -1,0 +1,152 @@
+# Publishes the four Hoarder AUR packages (hoarder, hoarder-bin, hoarder-git,
+# hoarder-wl-compat) from a release's `hoarder-VERSION-aur.tar.gz` asset, which
+# the Release workflow renders, builds and namcap-checks before it attaches it.
+#
+# Runs after the GitHub release of every real version tag (release.yml calls it
+# for non-dry-run tags only). The key is the AUR_SSH_PRIVATE_KEY secret, from the
+# shared 1Password item aur-ci (.op/github.env, set by `dots secrets sync`).
+#
+# Per package: clone the AUR repository, replace its files with the rendered
+# ones, commit and push to master if anything changed. A repository that already
+# exists but isn't in this account's `list-repos` is somebody else's: that run
+# warns and skips instead of failing. `hoarder` is in that state until the
+# merge request into karakeep frees the name; an empty clone is a new package,
+# so the first run after the merge creates it.
+#
+# Re-run for a tag (the release must exist):
+#   gh workflow run aur-publish.yml -f tag=v1.0.4            # push
+#   gh workflow run aur-publish.yml -f tag=v1.0.4 -f dry_run=true   # commit, no push
+name: AUR publish
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: Release tag whose AUR bundle is published (vX.Y.Z)
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag whose AUR bundle is published (vX.Y.Z)
+        type: string
+        required: true
+      dry_run:
+        description: Commit locally and show the diff, push nothing
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: ${{ matrix.package }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [hoarder, hoarder-bin, hoarder-git, hoarder-wl-compat]
+    env:
+      TAG: ${{ inputs.tag }}
+      DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
+      PACKAGE: ${{ matrix.package }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Download the AUR bundle from the release
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! "$TAG" =~ ^v([0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta|rc)\.[0-9]+)?)$ ]]; then
+            echo "::error::$TAG is not a release tag (vX.Y.Z or vX.Y.Z-(alpha|beta|rc).N)"
+            exit 1
+          fi
+          version=${BASH_REMATCH[1]}
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" \
+            --pattern "hoarder-$version-aur.tar.gz" --dir "$RUNNER_TEMP/dl"
+          mkdir -p "$RUNNER_TEMP/aur"
+          tar -xzf "$RUNNER_TEMP/dl/hoarder-$version-aur.tar.gz" -C "$RUNNER_TEMP/aur"
+          if [[ ! -f "$RUNNER_TEMP/aur/$PACKAGE/PKGBUILD" ]]; then
+            echo "::error::hoarder-$version-aur.tar.gz has no $PACKAGE/PKGBUILD"
+            exit 1
+          fi
+
+      - name: Configure SSH for the AUR
+        shell: bash
+        env:
+          AUR_SSH_PRIVATE_KEY: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$AUR_SSH_PRIVATE_KEY" ]]; then
+            echo "::error::Secret AUR_SSH_PRIVATE_KEY is not set (dots secrets sync)."
+            exit 1
+          fi
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          # Accept the key as-is or base64-encoded.
+          if grep -q "BEGIN .*PRIVATE KEY" <<<"$AUR_SSH_PRIVATE_KEY"; then
+            printf '%s\n' "$AUR_SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/aur
+          else
+            printf '%s' "$AUR_SSH_PRIVATE_KEY" | tr -d '\r\n' | base64 -d > ~/.ssh/aur
+          fi
+          chmod 600 ~/.ssh/aur
+          ssh-keygen -y -f ~/.ssh/aur >/dev/null
+          ssh-keyscan -t ed25519,rsa aur.archlinux.org >> ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<EOF
+          Host aur.archlinux.org
+            User aur
+            IdentityFile $HOME/.ssh/aur
+            UserKnownHostsFile $HOME/.ssh/known_hosts
+            IdentitiesOnly yes
+            StrictHostKeyChecking yes
+          EOF
+          echo "GIT_SSH_COMMAND=ssh -F $HOME/.ssh/config" >> "$GITHUB_ENV"
+
+      - name: Update the AUR repository
+        shell: bash
+        run: |
+          set -euo pipefail
+          src="$RUNNER_TEMP/aur/$PACKAGE"
+          # Cloning a package that doesn't exist yet gives an empty repo,
+          # and the first push creates it.
+          git clone "ssh://aur@aur.archlinux.org/$PACKAGE.git" "$RUNNER_TEMP/repo"
+          cd "$RUNNER_TEMP/repo"
+
+          if git rev-parse -q --verify HEAD >/dev/null; then
+            repos=$(ssh -F ~/.ssh/config aur@aur.archlinux.org list-repos)
+            if ! grep -Fxq -- "$PACKAGE" <<<"$repos"; then
+              msg="AUR package $PACKAGE exists but isn't ours yet, so nothing was pushed."
+              if [[ "$PACKAGE" == hoarder ]]; then
+                msg+=" It is waiting on the merge request into karakeep; the next run after it is accepted creates the package."
+              fi
+              echo "::warning title=$PACKAGE skipped::$msg"
+              echo "$msg" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+          fi
+
+          # Make the working tree exactly the rendered package.
+          git rm -rfq --ignore-unmatch -- .
+          cp -a "$src/." .
+          git add -A
+          if git diff --cached --quiet; then
+            echo "$PACKAGE is already up to date." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          pkgver=$(sed -n 's/^[[:space:]]*pkgver = //p' .SRCINFO | head -n1)
+          pkgrel=$(sed -n 's/^[[:space:]]*pkgrel = //p' .SRCINFO | head -n1)
+          if [[ -z "$pkgver" || -z "$pkgrel" ]]; then
+            echo "::error::$PACKAGE/.SRCINFO has no pkgver or pkgrel"
+            exit 1
+          fi
+          git -c user.name='github-actions[bot]' \
+              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -q -m "$PACKAGE: update to $pkgver-$pkgrel"
+          git show --stat --format=%s HEAD
+
+          if [[ "$DRY_RUN" == "true" ]]; then
+            echo "Dry run: $PACKAGE $pkgver-$pkgrel not pushed." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git push origin HEAD:master
+          echo "Pushed $PACKAGE $pkgver-$pkgrel." >> "$GITHUB_STEP_SUMMARY"
