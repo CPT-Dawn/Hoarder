@@ -7,7 +7,10 @@
 # hoarder-VERSION-{x86_64,aarch64}-unknown-linux-gnu.tar.gz (binaries).
 # OUTDIR/<pkgname>/ gets PKGBUILD (pkgver, pkgrel=1 and real checksums) and
 # .SRCINFO, ready to commit to ssh://aur@aur.archlinux.org/<pkgname>.git.
-# hoarder-git keeps its pkgver() and only gets a fresh .SRCINFO.
+# hoarder-git keeps its pkgver() but is rendered with the pkgver that function
+# gives at the release tag, VERSION.r0.g<sha7> (sha of v<VERSION>, or of HEAD
+# when that tag does not exist yet, as on a dry run), so the AUR shows a real
+# version and provides=(hoarder=VERSION). The first build bumps it from there.
 # Needs makepkg (Arch) for .SRCINFO.
 set -euo pipefail
 
@@ -40,6 +43,8 @@ release hoarder-bin
 sed -i -e "s/^sha256sums_x86_64=.*/sha256sums_x86_64=('$x86_64')/" \
 	-e "s/^sha256sums_aarch64=.*/sha256sums_aarch64=('$aarch64')/" "$out/hoarder-bin/PKGBUILD"
 release hoarder-wl-compat
+commit=$(git -C "$repo" rev-parse --short=7 "v$version^{commit}" 2>/dev/null || git -C "$repo" rev-parse --short=7 HEAD)
+sed -i -e "s/^pkgver=.*/pkgver=$version.r0.g$commit/" -e "s/^pkgrel=.*/pkgrel=1/" "$out/hoarder-git/PKGBUILD"
 sed -i "s/^sha256sums=.*/sha256sums=('$license')/" "$out/hoarder-wl-compat/PKGBUILD"
 
 for pkg in hoarder hoarder-bin hoarder-git hoarder-wl-compat; do
