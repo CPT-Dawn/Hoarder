@@ -54,7 +54,8 @@ impl NameTemplate {
                 "h" => Part::Height,
                 t if t.starts_with('%') => {
                     // Reject bad strftime directives now rather than at Capture time.
-                    let sample = jiff::Timestamp::UNIX_EPOCH.to_zoned_datetime(jiff::tz::TimeZone::UTC);
+                    let sample =
+                        jiff::Timestamp::UNIX_EPOCH.to_zoned_datetime(jiff::tz::TimeZone::UTC);
                     jiff::fmt::strtime::format(t, &sample)
                         .map_err(|e| format!("bad time format {{{t}}}: {e}"))?;
                     Part::Time(t.into())
