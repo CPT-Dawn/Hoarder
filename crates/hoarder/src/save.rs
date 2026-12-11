@@ -56,7 +56,7 @@ pub fn save(
         );
     }
     let stem = settings.name.expand(&NameFields {
-        time: &jiff::Zoned::now(),
+        time: &jiff::ZonedDateTime::now(),
         target,
         app,
         width: image.width,

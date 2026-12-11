@@ -107,7 +107,7 @@ fn shot_follows_dir_and_name_template_from_the_config_file() {
 
     assert_ok(&out);
     let files = files_in(&home(&session).join("caps"));
-    let year = jiff::Zoned::now().year();
+    let year = jiff::ZonedDateTime::now().year();
     // {app} is empty: All Outputs has no app.
     assert_eq!(
         files.iter().map(|f| file_name(f)).collect::<Vec<_>>(),
