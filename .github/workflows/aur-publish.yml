@@ -42,6 +42,7 @@ permissions:
 jobs:
   publish:
     name: ${{ matrix.package }}
+    timeout-minutes: 10
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
