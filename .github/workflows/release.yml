@@ -88,7 +88,7 @@ jobs:
         env:
           OUTPUT: RELEASE_NOTES.md
       - run: cat RELEASE_NOTES.md >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: notes
           path: RELEASE_NOTES.md
@@ -108,7 +108,7 @@ jobs:
           mkdir -p out
           git archive --format=tar --prefix="hoarder-$VERSION/" HEAD | gzip -9n > "out/hoarder-$VERSION.tar.gz"
           (cd out && sha256sum "hoarder-$VERSION.tar.gz" > "hoarder-$VERSION.tar.gz.sha256")
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: source
           path: out/
@@ -145,7 +145,7 @@ jobs:
         run: |
           size=$(stat -c %s target/dist/hoarder)
           echo "${{ matrix.target }}: $((size / 1024)) KiB" >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: binary-${{ matrix.target }}
           path: out/
@@ -203,7 +203,7 @@ jobs:
           runuser -u builder -- env HOME=/home/builder packaging/aur/check.sh vcs artifacts packages hoarder-git
       - name: Bundle the AUR repositories
         run: tar -C aur -czf "hoarder-$VERSION-aur.tar.gz" .
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: aur
           path: hoarder-${{ needs.plan.outputs.version }}-aur.tar.gz
