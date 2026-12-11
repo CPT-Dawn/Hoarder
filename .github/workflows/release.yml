@@ -33,6 +33,7 @@ env:
 jobs:
   plan:
     name: plan
+    timeout-minutes: 45
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.plan.outputs.version }}
@@ -68,6 +69,7 @@ jobs:
   notes:
     name: release notes (git-cliff)
     needs: plan
+    timeout-minutes: 45
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -94,6 +96,7 @@ jobs:
   source:
     name: source tarball
     needs: plan
+    timeout-minutes: 45
     runs-on: ubuntu-latest
     env:
       VERSION: ${{ needs.plan.outputs.version }}
@@ -121,6 +124,7 @@ jobs:
             runner: ubuntu-24.04
           - target: aarch64-unknown-linux-gnu
             runner: ubuntu-24.04-arm
+    timeout-minutes: 45
     runs-on: ${{ matrix.runner }}
     env:
       VERSION: ${{ needs.plan.outputs.version }}
@@ -151,6 +155,7 @@ jobs:
   aur:
     name: AUR packages (build and namcap)
     needs: [plan, source, build]
+    timeout-minutes: 45
     runs-on: ubuntu-latest
     container: archlinux:latest
     defaults:
@@ -207,6 +212,7 @@ jobs:
     name: GitHub release
     needs: [plan, notes, aur]
     if: needs.plan.outputs.dry_run == 'false'
+    timeout-minutes: 45
     runs-on: ubuntu-latest
     permissions:
       contents: write
