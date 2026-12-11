@@ -48,7 +48,7 @@ region = "4.0"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 # Bundled SQLite 3.54: FTS5 and the trigram tokenizer are compiled in.
-rusqlite = { version = "0.41.1", features = ["bundled"] }
+rusqlite = { version = "0.43.0", features = ["bundled"] }
 rustix = { version = "1.1", features = ["event", "fs", "net", "pipe", "process"] }
 smithay-client-toolkit = { version = "0.21", default-features = false, features = ["xkbcommon"] }
 tempfile = "3.27"
