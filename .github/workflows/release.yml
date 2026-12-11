@@ -40,7 +40,7 @@ jobs:
       dry_run: ${{ steps.plan.outputs.dry_run }}
       prerelease: ${{ steps.plan.outputs.prerelease }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - id: plan
         env:
           TAG: ${{ github.ref_name }}
@@ -72,10 +72,10 @@ jobs:
     timeout-minutes: 45
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: orhun/git-cliff-action@v4
+      - uses: orhun/git-cliff-action@a9a95522b26fe6403f7bb24031f21fb573d0f5ff # v4.9.1
         with:
           config: cliff.toml
           # A release tag is the current one; a dry-run tag is not a release
@@ -88,7 +88,7 @@ jobs:
         env:
           OUTPUT: RELEASE_NOTES.md
       - run: cat RELEASE_NOTES.md >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: notes
           path: RELEASE_NOTES.md
@@ -101,14 +101,14 @@ jobs:
     env:
       VERSION: ${{ needs.plan.outputs.version }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # What the `hoarder` AUR package builds from: a stable checksum, unlike
       # GitHub's on-the-fly archives.
       - run: |
           mkdir -p out
           git archive --format=tar --prefix="hoarder-$VERSION/" HEAD | gzip -9n > "out/hoarder-$VERSION.tar.gz"
           (cd out && sha256sum "hoarder-$VERSION.tar.gz" > "hoarder-$VERSION.tar.gz.sha256")
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: source
           path: out/
@@ -129,11 +129,13 @@ jobs:
     env:
       VERSION: ${{ needs.plan.outputs.version }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
       - name: Install xkbcommon (smithay-client-toolkit links it)
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libxkbcommon-dev
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           key: ${{ matrix.target }}-dist
       - run: cargo build --profile dist --locked -p hoarder
@@ -145,7 +147,7 @@ jobs:
         run: |
           size=$(stat -c %s target/dist/hoarder)
           echo "${{ matrix.target }}: $((size / 1024)) KiB" >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: binary-${{ matrix.target }}
           path: out/
@@ -166,10 +168,10 @@ jobs:
     steps:
       - name: Install makepkg, namcap and the packages' dependencies
         run: pacman -Syu --noconfirm --needed base-devel namcap git rust libxkbcommon
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: artifacts
           merge-multiple: true
@@ -203,7 +205,7 @@ jobs:
           runuser -u builder -- env HOME=/home/builder packaging/aur/check.sh vcs artifacts packages hoarder-git
       - name: Bundle the AUR repositories
         run: tar -C aur -czf "hoarder-$VERSION-aur.tar.gz" .
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: aur
           path: hoarder-${{ needs.plan.outputs.version }}-aur.tar.gz
@@ -221,7 +223,7 @@ jobs:
       TAG: ${{ github.ref_name }}
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: artifacts
           merge-multiple: true
