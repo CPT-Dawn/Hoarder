@@ -40,7 +40,7 @@ jobs:
       dry_run: ${{ steps.plan.outputs.dry_run }}
       prerelease: ${{ steps.plan.outputs.prerelease }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - id: plan
         env:
           TAG: ${{ github.ref_name }}
@@ -72,7 +72,7 @@ jobs:
     timeout-minutes: 45
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - uses: orhun/git-cliff-action@v4
@@ -101,7 +101,7 @@ jobs:
     env:
       VERSION: ${{ needs.plan.outputs.version }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       # What the `hoarder` AUR package builds from: a stable checksum, unlike
       # GitHub's on-the-fly archives.
       - run: |
@@ -129,7 +129,7 @@ jobs:
     env:
       VERSION: ${{ needs.plan.outputs.version }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       - name: Install xkbcommon (smithay-client-toolkit links it)
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libxkbcommon-dev
@@ -166,7 +166,7 @@ jobs:
     steps:
       - name: Install makepkg, namcap and the packages' dependencies
         run: pacman -Syu --noconfirm --needed base-devel namcap git rust libxkbcommon
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - uses: actions/download-artifact@v8
