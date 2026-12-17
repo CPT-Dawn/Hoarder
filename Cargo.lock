@@ -1355,7 +1355,7 @@ dependencies = [
 
 [[package]]
 name = "hoarder"
-version = "1.0.4"
+version = "1.0.5"
 dependencies = [
  "calloop",
  "clap",
@@ -1386,7 +1386,7 @@ dependencies = [
 
 [[package]]
 name = "hoarder-config"
-version = "1.0.4"
+version = "1.0.5"
 dependencies = [
  "inotify",
  "jiff",
@@ -1398,7 +1398,7 @@ dependencies = [
 
 [[package]]
 name = "hoarder-e2e"
-version = "1.0.4"
+version = "1.0.5"
 dependencies = [
  "rustix",
  "tempfile",
@@ -1410,7 +1410,7 @@ dependencies = [
 
 [[package]]
 name = "hoarder-ipc"
-version = "1.0.4"
+version = "1.0.5"
 dependencies = [
  "rustix",
  "serde",
@@ -1419,7 +1419,7 @@ dependencies = [
 
 [[package]]
 name = "hoarder-store"
-version = "1.0.4"
+version = "1.0.5"
 dependencies = [
  "age",
  "blake3",
@@ -1430,7 +1430,7 @@ dependencies = [
 
 [[package]]
 name = "hoarder-ui"
-version = "1.0.4"
+version = "1.0.5"
 dependencies = [
  "cosmic-text",
  "hoarder-config",
@@ -1449,7 +1449,7 @@ dependencies = [
 
 [[package]]
 name = "hoarder-wayland"
-version = "1.0.4"
+version = "1.0.5"
 dependencies = [
  "rustix",
  "serde",

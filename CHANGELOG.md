@@ -4,6 +4,50 @@ Every notable change to Hoarder. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.0.5](https://github.com/CPT-Dawn/Hoarder/releases/tag/v1.0.5) - 2026-12-17
+
+### Features
+
+- **ci:** AUR packages publish themselves, no hands needed ([79bf941](https://github.com/CPT-Dawn/Hoarder/commit/79bf941c3ec18c439d8840702bad322549f87357))
+
+### Fixes
+
+- **deps:** Serde_json stops trusting raw values ([65ab259](https://github.com/CPT-Dawn/Hoarder/commit/65ab25940d17a119f6ea2285d9d748e25f9c114d))
+- **deps:** Age 0.13 trades in the dalek with the AVX-512 bug ([fcc3f5b](https://github.com/CPT-Dawn/Hoarder/commit/fcc3f5b3fc01986a5bb57659032d4bbe0fcff7d0))
+- **deps:** Pin-project-lite leaves the yanked list ([f68bf32](https://github.com/CPT-Dawn/Hoarder/commit/f68bf323746bd21f59afbd3585e40e52f1591b64))
+- **aur:** Hoarder-git sheds its 0.1.0 placeholder pkgver ([a7b88a3](https://github.com/CPT-Dawn/Hoarder/commit/a7b88a302749a0701939eab8b24529110b248c8c))
+- **ci:** See past list-repos' indent, skip pre-releases ([3991879](https://github.com/CPT-Dawn/Hoarder/commit/3991879cb84d73b745979cfd79ac8a455cd60ec2))
+- **ci:** Aur-publish only ever moves forward ([4036073](https://github.com/CPT-Dawn/Hoarder/commit/4036073e3f56e6069fc6de5d52cae23c770423b3))
+- **deps:** Patch p521 before it leaks a key ([2c08825](https://github.com/CPT-Dawn/Hoarder/commit/2c08825e2426db949534fbbf170ba0b366726886))
+
+### Documentation
+
+- Rebuild the README as a landing page, reference moves to docs/ ([e590219](https://github.com/CPT-Dawn/Hoarder/commit/e590219688b17a3f4bc2d1a80296cf6a570351af))
+- **readme:** Pull the screenshots above the fold ([01d6fd4](https://github.com/CPT-Dawn/Hoarder/commit/01d6fd4345eaed35b5f8ceac87511e7004a2215f))
+- **agents:** Wire up the skills and the factory ([804cdc7](https://github.com/CPT-Dawn/Hoarder/commit/804cdc7bbf15b530bdd9f42021a4d0c14524bfc1))
+- **release:** AUR hoarder takes the Karakeep merge-request route ([fa712cd](https://github.com/CPT-Dawn/Hoarder/commit/fa712cda6485ba10fa60aa6e798439cd32c23c27))
+
+### Build and CI
+
+- Hire Dependabot, audit daily, time-box jobs ([ecc8f7e](https://github.com/CPT-Dawn/Hoarder/commit/ecc8f7e3ad7c5b588123d9818fa08bb66cfeb6cd))
+- Pin actions to SHAs, let Dependabot merge patches ([4ee83c7](https://github.com/CPT-Dawn/Hoarder/commit/4ee83c7f43a95bf729307545f4940fcd7369d0af))
+- Add OpenSSF Scorecard to grade our own homework ([e3431d9](https://github.com/CPT-Dawn/Hoarder/commit/e3431d94b898f6130093c13f41af3756561febe8))
+- **release:** Attest build provenance for release tarballs ([a836766](https://github.com/CPT-Dawn/Hoarder/commit/a8367665046baa191cf2c4bafd600ce5949d7b61))
+- Let green minor updates merge themselves ([4591f88](https://github.com/CPT-Dawn/Hoarder/commit/4591f883bfe4c44158d3e4554e947741bbeae91b))
+
+### Chores
+
+- **github:** Add a sponsor button, no pressure ([ca1f397](https://github.com/CPT-Dawn/Hoarder/commit/ca1f397d7f358a40d046ef357ca57a7a2c5e41aa))
+- **deps:** Bump rusqlite from 0.41.1 to 0.43.0 (#111) ([0e50b91](https://github.com/CPT-Dawn/Hoarder/commit/0e50b91010a54b03e2f1b8c4a5b4035eca1c91ee))
+- **deps:** Bump the cargo group with 10 updates (#109) ([bc7ee8d](https://github.com/CPT-Dawn/Hoarder/commit/bc7ee8d37f1288adec912fa438108485187a11c5))
+- **deps:** Bump actions/upload-artifact from 4 to 7 (#108) ([2fec727](https://github.com/CPT-Dawn/Hoarder/commit/2fec727bae02f47f3335c8f797f7eac14d735d03))
+- **deps:** Bump actions/download-artifact from 4 to 8 (#107) ([3338d44](https://github.com/CPT-Dawn/Hoarder/commit/3338d444efd9d96adf537bb7ba2d73c9a0f4177f))
+- **deps:** Bump actions/checkout from 5 to 7 (#106) ([9887511](https://github.com/CPT-Dawn/Hoarder/commit/9887511b81ccf315d911ac40c9e27316bfb9aee9))
+- **deps:** Bump jiff from 0.2.39 to 1.1.0 (#110) ([9e46f59](https://github.com/CPT-Dawn/Hoarder/commit/9e46f590af7f2a0024f977505f15e3bf05c6367a))
+- **deps:** Bump zbus (#112) ([67483b5](https://github.com/CPT-Dawn/Hoarder/commit/67483b58115cdb682f03cd5bde32ad7b5b3f9cd2))
+- **deps:** Bump rusqlite from 0.43.0 to 0.44.0 (#114) ([e3c262f](https://github.com/CPT-Dawn/Hoarder/commit/e3c262f50272c24492ccbd9f070f656f41701586))
+- **deps:** Bump zbus from 6.5.0 to 6.6.0 in the cargo group (#113) ([0cc9503](https://github.com/CPT-Dawn/Hoarder/commit/0cc9503ffd440bd640b765235aef3e841c419571))
+
 ## [1.0.4](https://github.com/CPT-Dawn/Hoarder/releases/tag/v1.0.4) - 2026-11-16
 
 ### Features

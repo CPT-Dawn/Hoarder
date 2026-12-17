@@ -9,7 +9,7 @@ Goal: install Hoarder, start its Daemon, add keybindings, and verify. Every step
 1. **Check the environment.** `echo $XDG_SESSION_TYPE` must print `wayland`. Detect the compositor from `$XDG_CURRENT_DESKTOP` (or `$HYPRLAND_INSTANCE_SIGNATURE` / `$SWAYSOCK` / `$NIRI_SOCKET`). Stop on GNOME: it is unsupported. On KDE Plasma only the clipboard features work.
 2. **Install.**
    - Arch-based: `paru -S --needed hoarder-bin` (or `yay`). Add `hoarder-wl-compat` only if the user wants Hoarder to replace `wl-clipboard`; it conflicts with that package.
-   - Other distros: `cargo install --locked --git https://github.com/CPT-Dawn/Hoarder --tag v1.0.4 hoarder`, or the tarball from the latest GitHub release.
+   - Other distros: `cargo install --locked --git https://github.com/CPT-Dawn/Hoarder --tag v1.0.5 hoarder`, or the tarball from the latest GitHub release.
    - Confirm with `hoarder --version`.
 3. **Start the Daemon.** `systemctl --user enable --now hoarder` (equivalent: `hoarder service enable`).
 4. **Keybindings.** For `hyprland`, `sway` or `niri`: run `hoarder setup <wm> --apply`. It writes Hoarder's own file next to the compositor config and **prints one include line**. Add that exact line to the user's main compositor config if it is not already there; do not write the bindings into the main config yourself. For other compositors, bind the four commands from [Keybindings](keybindings.md#compositor-bindings) in their config.
