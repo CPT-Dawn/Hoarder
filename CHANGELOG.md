@@ -4,6 +4,17 @@ Every notable change to Hoarder. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.0.6](https://github.com/CPT-Dawn/Hoarder/releases/tag/v1.0.6) - 2026-12-27
+
+### Fixes
+
+- **deps:** Update zbus to 6.9.0 for RUSTSEC-2026-0724 (#117) ([e16a754](https://github.com/CPT-Dawn/Hoarder/commit/e16a7548a23b9362867a7a35fbf72245cedb952e))
+
+### Chores
+
+- **deps:** Bump the cargo group with 2 updates (#115) ([10eae78](https://github.com/CPT-Dawn/Hoarder/commit/10eae78e68a40df575f567c679366bc13a0c7b87))
+- **deps:** Bump github/codeql-action/upload-sarif (#116) ([ab275fe](https://github.com/CPT-Dawn/Hoarder/commit/ab275fe7b4bb5a7c65ce50b77d0e0784b3540f77))
+
 ## [1.0.5](https://github.com/CPT-Dawn/Hoarder/releases/tag/v1.0.5) - 2026-12-17
 
 ### Features
