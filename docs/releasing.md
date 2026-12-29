@@ -30,7 +30,7 @@ The tag's version must equal `version` in `Cargo.toml`, or the `plan` job stops 
   ```sh
   gh workflow run aur-publish.yml -f tag=v1.0.4              # add -f dry_run=true to commit without pushing
   ```
-- **Names that aren't ours.** An existing repository that `ssh aur@aur.archlinux.org list-repos` doesn't list is skipped with a warning while the AUR still lists the package. If the AUR no longer lists it, the name is free and the run recreates the package on top of its old git history. `hoarder` was freed this way when the old package was merged into `karakeep`.
+- **Names that aren't ours.** An existing repository that `ssh aur@aur.archlinux.org list-repos` doesn't list is skipped with a warning. A deleted package needs `ssh aur@aur.archlinux.org restore <pkg>`, which brings it back as an orphan, then `ssh aur@aur.archlinux.org adopt <pkg>`, which files a request that a Package Maintainer must grant. After that, re-run the workflow for the current tag. `hoarder` was restored and its adoption requested on 2026-12-29.
 
 ## Building by hand
 
@@ -48,7 +48,7 @@ git cliff --unreleased --tag v1.0.0 --strip header                              
 
 ## One-time setup (before the first release)
 
-1. **AUR account.** It needs an SSH key (<https://aur.archlinux.org/account>), also stored as the `aur-ci` 1Password item that CI uses (see AUR publishing). `ssh aur@aur.archlinux.org list-repos` lists what the account owns. `hoarder-bin`, `hoarder-git` and `hoarder-wl-compat` were created by the 1.0.0 push. `hoarder` belonged to the bookmark manager hoarder-app/hoarder, since renamed Karakeep, until its old package was merged into `karakeep`.
+1. **AUR account.** It needs an SSH key (<https://aur.archlinux.org/account>), also stored as the `aur-ci` 1Password item that CI uses (see AUR publishing). `ssh aur@aur.archlinux.org list-repos` lists what the account owns. `hoarder-bin`, `hoarder-git` and `hoarder-wl-compat` were created by the 1.0.0 push. `hoarder` belonged to the bookmark manager hoarder-app/hoarder, since renamed Karakeep, until its old package was merged into `karakeep`. Its adoption request was filed on 2026-12-29.
 
 ## Cutting v1.0.0
 
