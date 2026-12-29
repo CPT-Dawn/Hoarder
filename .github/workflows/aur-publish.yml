@@ -8,10 +8,9 @@
 #
 # Per package: clone the AUR repository, replace its files with the rendered
 # ones, commit and push to master if anything changed. A repository that already
-# exists but isn't in this account's `list-repos` is somebody else's if the AUR
-# still lists the package: that run warns and skips instead of failing. If the
-# AUR doesn't list it, the package was deleted or merged away and the name is
-# free. The AUR keeps the old git history, so the run commits on top of it.
+# exists but isn't in this account's `list-repos` isn't ours to push: that run warns
+# and skips instead of failing. A deleted package counts too: a push doesn't
+# bring it back, only `restore` and a granted `adopt` do (docs/releasing.md).
 #
 # Re-run for a tag (the release must exist):
 #   gh workflow run aur-publish.yml -f tag=v1.0.4            # push
@@ -117,17 +116,10 @@ jobs:
             # list-repos indents each name (a leading space or marker), so strip it.
             repos=$(ssh -F ~/.ssh/config aur@aur.archlinux.org list-repos | sed 's/^[[:space:]*]*//')
             if ! grep -Fxq -- "$PACKAGE" <<<"$repos"; then
-              # A deleted or merged package keeps its git history but leaves the
-              # package list. Its name is free, and a push on top recreates it.
-              listed=$(curl -fsS --retry 3 --max-time 30 \
-                "https://aur.archlinux.org/rpc/v5/info/$PACKAGE" | jq -er .resultcount)
-              if [[ "$listed" != 0 ]]; then
-                msg="AUR package $PACKAGE exists but isn't ours, so nothing was pushed."
-                echo "::warning title=$PACKAGE skipped::$msg"
-                echo "$msg" >> "$GITHUB_STEP_SUMMARY"
-                exit 0
-              fi
-              echo "$PACKAGE is not on the AUR any more; recreating it on its old history."
+              msg="AUR package $PACKAGE isn't ours, so nothing was pushed. If it was deleted or orphaned, restore and adopt it first (docs/releasing.md)."
+              echo "::warning title=$PACKAGE skipped::$msg"
+              echo "$msg" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
             fi
           fi
 
