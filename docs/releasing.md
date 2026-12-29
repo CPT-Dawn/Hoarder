@@ -30,7 +30,7 @@ The tag's version must equal `version` in `Cargo.toml`, or the `plan` job stops 
   ```sh
   gh workflow run aur-publish.yml -f tag=v1.0.4              # add -f dry_run=true to commit without pushing
   ```
-- **`hoarder` waits for the Karakeep merge.** The AUR name still belongs to someone else, so its job warns ("isn't ours yet") and skips without failing. An existing repository that `ssh aur@aur.archlinux.org list-repos` doesn't list is skipped this way. Once the merge request is accepted the name is free, its clone is empty, and the next run creates the package. Re-run the workflow for the current tag to do it.
+- **Names that aren't ours.** An existing repository that `ssh aur@aur.archlinux.org list-repos` doesn't list is skipped with a warning while the AUR still lists the package. If the AUR no longer lists it, the name is free and the run recreates the package on top of its old git history. `hoarder` was freed this way when the old package was merged into `karakeep`.
 
 ## Building by hand
 
@@ -48,7 +48,7 @@ git cliff --unreleased --tag v1.0.0 --strip header                              
 
 ## One-time setup (before the first release)
 
-1. **AUR account.** It needs an SSH key (<https://aur.archlinux.org/account>), also stored as the `aur-ci` 1Password item that CI uses (see AUR publishing). Each of the four names is a free AUR repository until its first push creates it. `hoarder-bin`, `hoarder-git` and `hoarder-wl-compat` were created by the 1.0.0 push. `hoarder` is taken: it is the orphaned old package of the bookmark manager hoarder-app/hoarder, since renamed Karakeep (AUR `karakeep`, maintained by someone else). File a merge request on the AUR package page (Submit Request, type Merge, target `karakeep`). Once a Package Maintainer accepts it, `hoarder` is deleted and free, and your first push of `hoarder` creates it. CI skips `hoarder` with a warning until then; `ssh aur@aur.archlinux.org list-repos` lists what you own.
+1. **AUR account.** It needs an SSH key (<https://aur.archlinux.org/account>), also stored as the `aur-ci` 1Password item that CI uses (see AUR publishing). `ssh aur@aur.archlinux.org list-repos` lists what the account owns. `hoarder-bin`, `hoarder-git` and `hoarder-wl-compat` were created by the 1.0.0 push. `hoarder` belonged to the bookmark manager hoarder-app/hoarder, since renamed Karakeep, until its old package was merged into `karakeep`.
 
 ## Cutting v1.0.0
 
