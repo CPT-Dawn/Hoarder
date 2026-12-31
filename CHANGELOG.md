@@ -4,6 +4,13 @@ Every notable change to Hoarder. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.0.7](https://github.com/CPT-Dawn/Hoarder/releases/tag/v1.0.7) - 2026-12-31
+
+### Fixes
+
+- **ci:** Let AUR adoption finish before moving in (#121) ([e3e6ab4](https://github.com/CPT-Dawn/Hoarder/commit/e3e6ab4158414d7a39a9385aae8e00baec4b1b4d))
+- **deps:** Update zbus for RUSTSEC-2026-0740 (#122) ([2e47f6d](https://github.com/CPT-Dawn/Hoarder/commit/2e47f6de2a347e708b11e5fecb2d267e918def4e))
+
 ## [1.0.6](https://github.com/CPT-Dawn/Hoarder/releases/tag/v1.0.6) - 2026-12-27
 
 ### Fixes
