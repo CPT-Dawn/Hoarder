@@ -49,7 +49,7 @@ paru -S hoarder-bin hoarder-wl-compat
 **From source** (needs Rust 1.97 or newer)
 
 ```sh
-cargo install --locked --git https://github.com/CPT-Dawn/Hoarder --tag v1.0.6 hoarder
+cargo install --locked --git https://github.com/CPT-Dawn/Hoarder --tag v1.0.7 hoarder
 ```
 
 </details>
