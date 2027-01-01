@@ -254,9 +254,10 @@ jobs:
       # release commit from this checkout instead, so pkgver() sees its tags.
       - name: Build and lint the -git package from this checkout
         run: |
+          commit=$(git -c safe.directory="$PWD" rev-parse HEAD)
           mkdir -p vcs
           cp -r aur/hoarder-git vcs/
-          sed -i "s|^source=.*|source=(\"\$_pkgname::git+file://$GITHUB_WORKSPACE#commit=$(git rev-parse HEAD)\")|" vcs/hoarder-git/PKGBUILD
+          sed -i "s|^source=.*|source=(\"\$_pkgname::git+file://$GITHUB_WORKSPACE#commit=$commit\")|" vcs/hoarder-git/PKGBUILD
           chown -R builder: vcs
           runuser -u builder -- env HOME=/home/builder packaging/aur/check.sh vcs artifacts packages hoarder-git
       - name: Bundle the AUR repositories
