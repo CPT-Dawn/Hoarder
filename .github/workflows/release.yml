@@ -1,4 +1,4 @@
-# Hoarder releases. Runs when a version tag is pushed:
+# Hoarder releases. Runs when a version tag is pushed by hand:
 #
 #   v1.0.0             a release: a GitHub release with binaries, checksums
 #                      and the rendered AUR packages
@@ -10,7 +10,7 @@
 # crates.io (every crate has `publish = false`). Third parties depend on
 # `hoarder-ipc` by git, pinned to a release tag.
 #
-# security-release.yml calls it too, for an automatic release, with the commit
+# security-release.yml calls it for every automatic release, with the commit
 # to build: there is no tag yet, and the `github` job makes one. And
 # release-check.yml calls it with dry_run when this file changes.
 #
@@ -284,6 +284,20 @@ jobs:
       TAG: ${{ inputs.tag || github.ref_name }}
       GH_TOKEN: ${{ github.token }}
     steps:
+      - if: inputs.ref
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: .ci
+          fetch-depth: 0 # every tag
+          persist-credentials: false
+
+      - name: Check that this is still the next release
+        if: inputs.ref
+        working-directory: .ci
+        env:
+          REF: ${{ inputs.ref }}
+        run: .github/scripts/security_release.sh may-publish "$TAG" "$REF"
+
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: artifacts
@@ -298,7 +312,7 @@ jobs:
         with:
           subject-path: artifacts/hoarder-*.tar.gz
 
-      # A signed release brings its tag. An automatic one gets it here, now that
+      # A release made by hand brings its tag. An automatic one gets it here, now that
       # everything above has passed. A tag made with this token starts nothing.
       - if: inputs.ref
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -322,15 +336,33 @@ jobs:
             -f 'tagger[email]=41898282+github-actions[bot]@users.noreply.github.com' --jq .sha)
           gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$TAG" -f sha="$tag" --silent
 
-      - name: Create the release
-        run: >-
-          gh release create "$TAG"
-          --repo "$GITHUB_REPOSITORY"
-          --title "Hoarder $VERSION"
-          --notes-file artifacts/RELEASE_NOTES.md
-          --verify-tag
-          ${{ needs.plan.outputs.prerelease == 'true' && '--prerelease' || '' }}
-          artifacts/hoarder-*.tar.gz artifacts/hoarder-*.sha256 artifacts/SHA256SUMS
+      - name: Publish the release
+        env:
+          GH_REPO: ${{ github.repository }}
+          REF: ${{ inputs.ref }}
+          PRERELEASE: ${{ needs.plan.outputs.prerelease }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd artifacts && sha256sum -c ./*.sha256)
+          flags=(--title "Hoarder $VERSION" --notes-file artifacts/RELEASE_NOTES.md --verify-tag)
+          files=(artifacts/hoarder-*.tar.gz artifacts/hoarder-*.sha256 artifacts/SHA256SUMS)
+          if [[ -z "$REF" ]]; then
+            if [[ "$PRERELEASE" == true ]]; then flags+=(--prerelease); fi
+            gh release create "$TAG" "${flags[@]}" "${files[@]}"
+            exit 0
+          fi
+          # An automatic release has no GitHub Release yet, unless this run
+          # finishes one. gh publishes it only once every file is attached, and
+          # published files never change: the AUR pins their checksums.
+          draft=$(gh release list --limit 100 --json tagName,isDraft --jq '.[] | select(.tagName == env.TAG).isDraft')
+          if [[ "$draft" == false ]]; then
+            echo "$TAG is published already."
+            exit 0
+          fi
+          if [[ "$draft" == true ]]; then gh release delete "$TAG" --yes; fi
+          # One made with this token doesn't start this workflow again.
+          gh release create "$TAG" "${flags[@]}" "${files[@]}"
 
   # The release assets exist now, so the AUR bundle can be published from them.
   # Stable tags only: a dry run publishes nothing and a pre-release leaves the AUR alone.

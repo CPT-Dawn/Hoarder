@@ -58,7 +58,7 @@ jobs:
       TAG: ${{ inputs.tag }}
       DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
       PACKAGE: ${{ matrix.package }}
-      HOW: ${{ inputs.automatic && ' (automatic security release)' || '' }}
+      HOW: ${{ inputs.automatic && ' (automatic release)' || '' }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - name: Download the AUR bundle from the release

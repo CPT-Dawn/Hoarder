@@ -5,6 +5,10 @@
 APP=Hoarder
 SHIPPED_CRATE=crates/hoarder/Cargo.toml
 BUILD_WORKFLOW=release.yml
+# The AUR packages that a release has to reach. hoarder-git is pushed with them,
+# but follows main. hoarder is an orphan whose adoption is pending, so no release
+# reaches it. Add it here once this account maintains it (docs/releasing.md).
+AUR_PACKAGES=(hoarder-bin hoarder-wl-compat)
 VERSIONED_DOCS=(README.md docs/agent-setup.md docs/installation.md)
 # Changes to these never reach a package.
 UNSHIPPED=(.github docs assets scripts '*.md' 'crates/*/tests' crates/hoarder-e2e deny.toml cliff.toml)
@@ -19,8 +23,13 @@ automatic_section() { # VERSION FIXES
 prepared_section() { automatic_section "$1"; } # VERSION UNRELEASED UPDATES
 link_changelog() { :; } # each heading links to its release
 
-sign_steps() { # VERSION
-  echo "git fetch origin"
-  echo "git tag -s v$1 -m \"Hoarder $1\" origin/main"
-  echo "git push origin v$1"
+# What makes a release a major one besides a breaking commit: returns 0 for yes
+# and 1 for no, and anything else stops the release. BASE is the last release,
+# HEAD is main. Here it is another wire protocol version: docs/ipc.md bumps it
+# only for a breaking change, and other programs speak it.
+also_major() { # BASE
+  local file=crates/hoarder-ipc/src/lib.rs line='^pub const (PROTOCOL|SUPPORTED): ' old new
+  old=$(git show "$1:$file" | grep -E "$line") || return 2
+  new=$(git show "HEAD:$file" | grep -E "$line") || return 2
+  [ "$old" != "$new" ]
 }

@@ -12,6 +12,10 @@ on:
       ref:
         type: string
         required: true
+      lint:
+        description: Format and Clippy too, for a release of everything on main
+        type: boolean
+        default: false
   # Daily too: a quiet tree still breaks when a toolchain or runner moves.
   schedule:
     - cron: "47 6 * * *"
@@ -31,7 +35,7 @@ jobs:
   fmt:
     name: rustfmt
     # Lints judge new code, not a release that passed them when it was written.
-    if: ${{ !inputs.ref }}
+    if: ${{ !inputs.ref || inputs.lint }}
     timeout-minutes: 20
     runs-on: ubuntu-latest
     steps:
@@ -47,7 +51,7 @@ jobs:
 
   clippy:
     name: clippy
-    if: ${{ !inputs.ref }}
+    if: ${{ !inputs.ref || inputs.lint }}
     timeout-minutes: 20
     runs-on: ubuntu-latest
     steps:
