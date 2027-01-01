@@ -160,7 +160,7 @@ jobs:
             exit 1
           fi
           git -c user.name='github-actions[bot]' \
-              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              -c user.email='ping@cptdawn.dev' \
               commit -q -m "$PACKAGE: update to $pkgver-$pkgrel$HOW"
           git show --stat --format=%s HEAD
 
