@@ -25,7 +25,7 @@ Each [GitHub release](https://github.com/CPT-Dawn/Hoarder/releases/latest) has `
 Needs Rust 1.97 or newer.
 
 ```sh
-cargo install --locked --git https://github.com/CPT-Dawn/Hoarder --tag v1.0.7 hoarder
+cargo install --locked --git https://github.com/CPT-Dawn/Hoarder --tag v1.0.8 hoarder
 ```
 
 Hoarder is not on crates.io. To build a checkout the way packages do:
