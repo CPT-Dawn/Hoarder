@@ -1,4 +1,4 @@
-# Hoarder releases. Runs only when a version tag is pushed:
+# Hoarder releases. Runs when a version tag is pushed:
 #
 #   v1.0.0             a release: a GitHub release with binaries, checksums
 #                      and the rendered AUR packages
@@ -10,6 +10,10 @@
 # crates.io (every crate has `publish = false`). Third parties depend on
 # `hoarder-ipc` by git, pinned to a release tag.
 #
+# security-release.yml calls it too, for an automatic release, with the commit
+# to build: there is no tag yet, and the `github` job makes one. And
+# release-check.yml calls it with dry_run when this file changes.
+#
 # The tag's version must match `version` in Cargo.toml. After the GitHub
 # release of a real tag, aur-publish.yml pushes the four AUR packages
 # (docs/releasing.md).
@@ -18,12 +22,28 @@ name: Release
 on:
   push:
     tags: ["v*"]
+  workflow_call:
+    inputs:
+      tag:
+        description: The version's tag (v1.2.3)
+        type: string
+        required: true
+      ref:
+        description: The commit an automatic release builds and tags
+        type: string
+        default: ""
+      dry_run:
+        type: boolean
+        default: false
+    secrets:
+      AUR_SSH_PRIVATE_KEY:
+        required: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: release-${{ inputs.tag || github.ref_name }}
   cancel-in-progress: false
 
 env:
@@ -41,9 +61,12 @@ jobs:
       prerelease: ${{ steps.plan.outputs.prerelease }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
       - id: plan
         env:
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+          DRY_RUN: ${{ inputs.dry_run }}
         run: |
           if [[ "$TAG" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)-dryrun(\.[0-9]+)?$ ]]; then
             version=${BASH_REMATCH[1]} dry_run=true prerelease=false
@@ -54,6 +77,7 @@ jobs:
             echo "::error::$TAG is not vX.Y.Z, vX.Y.Z-(alpha|beta|rc).N or vX.Y.Z-dryrun[.N]"
             exit 1
           fi
+          if [ "$DRY_RUN" = true ]; then dry_run=true; fi
           cargo_version=$(cargo metadata --format-version 1 --no-deps | jq -r '.packages[] | select(.name == "hoarder") | .version')
           if [ "$cargo_version" != "$version" ]; then
             echo "::error::$TAG is version $version, but Cargo.toml says $cargo_version"
@@ -74,8 +98,17 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.ref }}
           fetch-depth: 0
-      - uses: orhun/git-cliff-action@a9a95522b26fe6403f7bb24031f21fb573d0f5ff # v4.9.1
+      # An automatic release brings its own notes.
+      - if: inputs.ref
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-plan
+      - if: inputs.ref
+        run: mv notes.md RELEASE_NOTES.md
+      - if: ${{ !inputs.ref }}
+        uses: orhun/git-cliff-action@a9a95522b26fe6403f7bb24031f21fb573d0f5ff # v4.9.1
         with:
           config: cliff.toml
           # A release tag is the current one; a dry-run tag is not a release
@@ -102,6 +135,8 @@ jobs:
       VERSION: ${{ needs.plan.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
       # What the `hoarder` AUR package builds from: a stable checksum, unlike
       # GitHub's on-the-fly archives.
       - run: |
@@ -130,6 +165,8 @@ jobs:
       VERSION: ${{ needs.plan.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
           toolchain: stable
@@ -154,27 +191,41 @@ jobs:
 
   # Render the AUR packages for this version and build them in a clean Arch
   # container from the artifacts above, as an unprivileged user, then namcap.
+  # Install hoarder-bin and hoarder in turn and use them on a headless Sway.
   aur:
     name: AUR packages (build and namcap)
     needs: [plan, source, build]
     timeout-minutes: 45
     runs-on: ubuntu-latest
-    container: archlinux:latest
+    # Docker's default 64 MB /dev/shm is too small for Sway's frames.
+    container:
+      image: archlinux:latest
+      options: --shm-size=2g
     defaults:
       run:
         shell: bash
     env:
       VERSION: ${{ needs.plan.outputs.version }}
     steps:
-      - name: Install makepkg, namcap and the packages' dependencies
-        run: pacman -Syu --noconfirm --needed base-devel namcap git rust libxkbcommon
+      - name: Install makepkg, namcap, the packages' dependencies and a headless desktop
+        run: |
+          pacman -Syu --noconfirm --needed base-devel namcap git rust libxkbcommon sway grim dbus
+          # Arch gives sway cap_sys_nice, which a container cannot grant.
+          setcap -r "$(command -v sway)"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.ref }}
           fetch-depth: 0
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: artifacts
           merge-multiple: true
+      # From the workflow's own commit: an older release doesn't have it.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: .ci
+          sparse-checkout: .github/scripts
+          persist-credentials: false
       - name: Render
         run: |
           useradd --create-home builder
@@ -193,14 +244,20 @@ jobs:
           pacman -U --noconfirm packages/hoarder-wl-compat-*.pkg.tar*
           wl-copy --version
           wl-paste --help > wl-paste.help && grep -q -- --watch wl-paste.help
-          [ "$(hoarder --version)" = "hoarder $VERSION" ]
+          runuser -u builder -- .ci/.github/scripts/start_installed.sh "$VERSION"
+      - name: Install and start the source package
+        run: |
+          pacman -R --noconfirm hoarder-wl-compat hoarder-bin
+          pacman -U --noconfirm packages/hoarder-"$VERSION"-*.pkg.tar*
+          runuser -u builder -- .ci/.github/scripts/start_installed.sh "$VERSION"
       # hoarder-git builds the default branch from GitHub; here it builds the
-      # tagged commit from this checkout instead, so pkgver() sees the tag.
+      # release commit from this checkout instead, so pkgver() sees its tags.
       - name: Build and lint the -git package from this checkout
         run: |
+          commit=$(git -c safe.directory="$PWD" rev-parse HEAD)
           mkdir -p vcs
           cp -r aur/hoarder-git vcs/
-          sed -i "s|^source=.*|source=(\"\$_pkgname::git+file://$GITHUB_WORKSPACE#tag=$GITHUB_REF_NAME\")|" vcs/hoarder-git/PKGBUILD
+          sed -i "s|^source=.*|source=(\"\$_pkgname::git+file://$GITHUB_WORKSPACE#commit=$commit\")|" vcs/hoarder-git/PKGBUILD
           chown -R builder: vcs
           runuser -u builder -- env HOME=/home/builder packaging/aur/check.sh vcs artifacts packages hoarder-git
       - name: Bundle the AUR repositories
@@ -222,7 +279,7 @@ jobs:
       attestations: write
     env:
       VERSION: ${{ needs.plan.outputs.version }}
-      TAG: ${{ github.ref_name }}
+      TAG: ${{ inputs.tag || github.ref_name }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -238,6 +295,30 @@ jobs:
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: artifacts/hoarder-*.tar.gz
+
+      # A signed release brings its tag. An automatic one gets it here, now that
+      # everything above has passed. A tag made with this token starts nothing.
+      - if: inputs.ref
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-plan
+          path: plan
+
+      - name: Tag the automatic release
+        if: inputs.ref
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REF: ${{ inputs.ref }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # On a re-run the tag may be there already.
+          have=$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha 2> /dev/null) || have=""
+          if [[ "$have" == "$REF" ]]; then exit 0; fi
+          tag=$(gh api "repos/$GITHUB_REPOSITORY/git/tags" -f tag="$TAG" -F message=@plan/tag.txt \
+            -f object="$REF" -f type=commit -f 'tagger[name]=github-actions[bot]' \
+            -f 'tagger[email]=41898282+github-actions[bot]@users.noreply.github.com' --jq .sha)
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$TAG" -f sha="$tag" --silent
 
       - name: Create the release
         run: >-
@@ -257,5 +338,6 @@ jobs:
     if: needs.plan.outputs.dry_run == 'false' && needs.plan.outputs.prerelease == 'false'
     uses: ./.github/workflows/aur-publish.yml
     with:
-      tag: ${{ github.ref_name }}
+      tag: ${{ inputs.tag || github.ref_name }}
+      automatic: ${{ inputs.ref != '' && inputs.ref != null }}
     secrets: inherit
