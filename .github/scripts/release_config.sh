@@ -5,6 +5,7 @@
 APP=Hoarder
 SHIPPED_CRATE=crates/hoarder/Cargo.toml
 BUILD_WORKFLOW=release.yml
+RELEASE_DOCS=docs/releasing.md
 # The AUR packages that a release has to reach. hoarder-git is pushed with them,
 # but follows main. hoarder is an orphan whose adoption is pending, so no release
 # reaches it. Add it here once this account maintains it (docs/releasing.md).
