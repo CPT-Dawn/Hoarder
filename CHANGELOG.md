@@ -4,6 +4,12 @@ Every notable change to Hoarder. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.0.8](https://github.com/CPT-Dawn/Hoarder/releases/tag/v1.0.8) - 2027-01-01
+
+### Fixes
+
+- **deps:** Update zbus, zgvariant for RUSTSEC-2026-0751, RUSTSEC-2026-0752 ([da0e8d4](https://github.com/CPT-Dawn/Hoarder/commit/da0e8d498001081b62be90642963a16ec01792f3))
+
 ## [1.0.7](https://github.com/CPT-Dawn/Hoarder/releases/tag/v1.0.7) - 2026-12-31
 
 ### Fixes
