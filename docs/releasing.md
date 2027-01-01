@@ -1,6 +1,6 @@
 # Releasing
 
-Releases are cut by pushing a tag. `.github/workflows/release.yml` runs on version tags only. Nothing else in the repository publishes anything. Hoarder ships through the AUR and the GitHub release only: no crate goes to crates.io (every crate has `publish = false`), and third parties depend on `hoarder-ipc` by git, pinned to a release tag (`tag = "v1.0.0"`).
+Releases are cut by pushing a signed tag, which runs `.github/workflows/release.yml`. The one exception is a security fix to a dependency, which [releases itself](#automatic-security-releases). Nothing else in the repository publishes anything. Hoarder ships through the AUR and the GitHub release only: no crate goes to crates.io (every crate has `publish = false`), and third parties depend on `hoarder-ipc` by git, pinned to a release tag (`tag = "v1.0.0"`).
 
 | Tag | What happens |
 |---|---|
@@ -17,9 +17,31 @@ The tag's version must equal `version` in `Cargo.toml`, or the `plan` job stops 
 | `notes` | `RELEASE_NOTES.md`, from `cliff.toml`. It covers the commits since the last release tag; dry-run tags never count as one. |
 | `source` | `hoarder-VERSION.tar.gz`, a `git archive` of the tag. The `hoarder` AUR package builds from it. Its checksum is stable, unlike GitHub's on-the-fly archives. |
 | `build` | `hoarder-VERSION-{x86_64,aarch64}-unknown-linux-gnu.tar.gz`, one per architecture, each built natively. They hold the stripped `dist`-profile binary, man pages, completions, the systemd user unit, the default config, LICENSE and README (`packaging/dist.sh`), plus a `.sha256` each. |
-| `aur` | Runs in a fresh `archlinux` container. It renders the four AUR packages for this version (`packaging/aur/render.sh`), then builds `hoarder`, `hoarder-bin`, `hoarder-git` (from the tag) and `hoarder-wl-compat` as an unprivileged user, and runs namcap on each (`packaging/aur/check.sh`). It also installs `hoarder-bin` and the shims and runs them. Its output is `hoarder-VERSION-aur.tar.gz`, one directory per AUR repository with its PKGBUILD and `.SRCINFO`. |
+| `aur` | Runs in a fresh `archlinux` container. It renders the four AUR packages for this version (`packaging/aur/render.sh`), then builds `hoarder`, `hoarder-bin`, `hoarder-git` (from the tag) and `hoarder-wl-compat` as an unprivileged user, and runs namcap on each (`packaging/aur/check.sh`). It also installs `hoarder-bin` and the shims, then `hoarder`, and uses each on a headless Sway (`.github/scripts/start_installed.sh`). Its output is `hoarder-VERSION-aur.tar.gz`, one directory per AUR repository with its PKGBUILD and `.SRCINFO`. |
 | `github` | Creates the GitHub release with the notes, every tarball, the `.sha256` files and `SHA256SUMS`. |
 | `aur-publish` | Real tags only, after `github`. Calls `aur-publish.yml`, which pushes all four AUR packages from the release's `hoarder-VERSION-aur.tar.gz`. |
+
+## The release pull request
+
+`.github/workflows/release-pr.yml` keeps a pull request open with everything unreleased that ships: the next version, `CHANGELOG.md` and the version in the docs. To release, merge it and push the signed tag as it says. By hand, the steps under [Cutting v1.0.0](#cutting-v100) still work.
+
+## Automatic security releases
+
+[`security-release.yml`](../.github/workflows/security-release.yml) releases a security fix without waiting for a maintainer. It runs after every audit of `main`, daily at least:
+
+1. It audits the last release, as shipped. Only RustSec vulnerabilities in crates the packages contain count, and `deny.toml` can ignore one with a reason.
+2. If `main` already has the fixed versions, it takes the last release, changes those crates in `Cargo.lock` to what `main` uses, and bumps the patch version. Nothing else that is unreleased on `main` goes in.
+3. That exact commit has to pass the tests, and its packages have to install and start on a clean Arch system.
+4. Then it tags the commit, publishes it like any other release, merges the tag back into `main`, and opens an issue that says what shipped.
+
+It stands back and opens an issue when the fix needs more than `Cargo.lock`, when `main` holds a version that isn't tagged yet, or after three automatic releases in a week.
+
+```sh
+gh workflow disable security-release.yml                     # stop it (enable turns it back on)
+gh workflow run security-release.yml -f undo=v1.0.7          # ship that version again as the newest
+```
+
+An undo also pauses automatic releases until the next signed one. Pin or ignore the bad update on `main` before that.
 
 ## AUR publishing
 

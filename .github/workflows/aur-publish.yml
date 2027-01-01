@@ -24,6 +24,10 @@ on:
         description: Release tag whose AUR bundle is published (vX.Y.Z)
         type: string
         required: true
+      automatic:
+        description: Nobody signed this release; the commit message says so
+        type: boolean
+        default: false
   workflow_dispatch:
     inputs:
       tag:
@@ -51,6 +55,7 @@ jobs:
       TAG: ${{ inputs.tag }}
       DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
       PACKAGE: ${{ matrix.package }}
+      HOW: ${{ inputs.automatic && ' (automatic security release)' || '' }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - name: Download the AUR bundle from the release
@@ -153,7 +158,7 @@ jobs:
           fi
           git -c user.name='github-actions[bot]' \
               -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-              commit -q -m "$PACKAGE: update to $pkgver-$pkgrel"
+              commit -q -m "$PACKAGE: update to $pkgver-$pkgrel$HOW"
           git show --stat --format=%s HEAD
 
           if [[ "$DRY_RUN" == "true" ]]; then
