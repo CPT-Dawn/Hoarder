@@ -23,12 +23,15 @@ Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/ag
 - Run: `cargo run --release -- shot` (or `daemon`, `picker`, …). Don't stop the user's own `hoarder daemon`; e2e tests run in private headless Sway sessions.
 - Release: merge the open release PR (`release-pr.yml` keeps it current) and push the signed tag it names; security fixes release themselves (docs/releasing.md). By hand: bump `[workspace.package] version` in Cargo.toml, `cargo check --workspace`, `git cliff --tag vX.Y.Z -o CHANGELOG.md`, commit `chore(release): vX.Y.Z`, `git tag -s vX.Y.Z -m "Hoarder X.Y.Z"`, push main + tag, watch `gh run watch <id> --exit-status`. CI then publishes all four AUR packages from the release's `hoarder-X.Y.Z-aur.tar.gz` (`aur-publish.yml`; key from 1Password `aur-ci` via `.op/github.env` + `dots secrets sync`; re-run with `gh workflow run aur-publish.yml -f tag=vX.Y.Z`). A package this account doesn't own is skipped with a warning; a deleted one needs `restore`, then a granted `adopt` (docs/releasing.md). The renderer sets hoarder-git's pkgver to `X.Y.Z.r0.g<sha7>` of the tag.
 
-<!-- factory:begin: factory init writes this section; edit outside it -->
-## Factory
+<!-- gantry:begin: gantry init writes this section; edit outside it -->
+## Gantry
 
+- Agent-first: agents write, review, land and maintain the code here. The owner decides what the product does and does not read the code, so what no check proves, nobody has checked. A rule that matters is a check whose failure says the fix, and prose holds only what a check can't.
+- The next agent starts cold and copies the code it finds. Keep one way to do each thing: a change moves every caller, deletes the path it replaces, and corrects the docs and comments that describe it. Keep an old path only for released builds, saved data or outside users that need it, and say which.
+- Tests: take the expected value from the spec, never from what the code returns, and see each new test fail without its change. Loosening, skipping or deleting a check to get to green needs a reason from the spec, in the commit.
 - Gate: `cargo fmt --all --check && cargo clippy --workspace --all-targets --locked -- -D warnings && PATH=$HOME/.cache/wl-clipboard/usr/bin:$PATH cargo test --all-targets --no-fail-fast`
 - Verify: `cargo fmt --all --check && cargo clippy --workspace --all-targets --locked -- -D warnings && PATH=$HOME/.cache/wl-clipboard/usr/bin:$PATH cargo test --all-targets --no-fail-fast`
 - Work is done when the gate passes. The verify is the full run: once, after review, before the push.
-- Hooks: the factory's hooks watch every tool call. A command they refuse says why: do what it says, never work around it.
+- Hooks: Gantry's hooks watch every tool call. A command they refuse says why: do what it says, never work around it.
 - Lab: this repo declares no stacks or devices, so it takes no devlab lease.
-<!-- factory:end -->
+<!-- gantry:end -->
