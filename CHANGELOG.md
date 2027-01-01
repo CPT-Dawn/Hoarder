@@ -4,6 +4,29 @@ Every notable change to Hoarder. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.0.9](https://github.com/CPT-Dawn/Hoarder/releases/tag/v1.0.9) - 2027-01-01
+
+### Fixes
+
+- **deps:** Update zbus for RUSTSEC-2026-0752 (#124) ([b87e388](https://github.com/CPT-Dawn/Hoarder/commit/b87e388b91416551ef8ad60ebcb418069414d328))
+- Push release commits that GitHub accepts (#130) ([139b9de](https://github.com/CPT-Dawn/Hoarder/commit/139b9de5e515873c6d9da92262b20f5d5fe9d87d))
+
+### Documentation
+
+- **agents:** The coders here are agents, and it shows (#129) ([cda4839](https://github.com/CPT-Dawn/Hoarder/commit/cda4839de0c78c5d0cb2668decd7ab1579c9bab2))
+
+### Build and CI
+
+- Check main daily and harden the automation (#125) ([161d566](https://github.com/CPT-Dawn/Hoarder/commit/161d5665b68ebcfafeae94c3020ce68fa2d879bf))
+- Release security fixes by themselves (#126) ([3b1f76a](https://github.com/CPT-Dawn/Hoarder/commit/3b1f76af85d61166d814d7427fa7eb7efec4d81f))
+- Stop handing every job the master key (#131) ([052920b](https://github.com/CPT-Dawn/Hoarder/commit/052920b9a3257d0f27d5c6021e2aac237a668af9))
+- **scorecard:** Stop nagging a team of one about teamwork (#134) ([a99fdd8](https://github.com/CPT-Dawn/Hoarder/commit/a99fdd8734ff0d8c7c6e6fdc4e373bdabe352ac1))
+- Release by itself every week, majors ask first (#135) ([09f0d1d](https://github.com/CPT-Dawn/Hoarder/commit/09f0d1db9ca44d236f6fe3925c4812f9a66c33d1))
+
+### Chores
+
+- **deps:** Refresh the lock file and hoard newer crates (#127) ([30ac82a](https://github.com/CPT-Dawn/Hoarder/commit/30ac82a9bb4d807c4b8ca1046ed54e68679728a2))
+
 ## [1.0.8](https://github.com/CPT-Dawn/Hoarder/releases/tag/v1.0.8) - 2027-01-01
 
 ### Fixes
